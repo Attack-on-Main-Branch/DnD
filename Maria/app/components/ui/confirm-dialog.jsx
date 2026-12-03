@@ -6,7 +6,7 @@ import Button from "./button";
 import { surfaceClasses } from "./surface";
 
 /**
- * Confirmation modal for destructive actions, on the native <dialog>: focus
+ * Confirmation modal on the native <dialog>: focus
  * trapping, the top layer, inertness behind and Escape-to-close all come free.
  */
 export default function ConfirmDialog({
@@ -14,6 +14,7 @@ export default function ConfirmDialog({
   title,
   description,
   confirmLabel = "Confirm",
+  confirmVariant = "danger",
   cancelLabel = "Cancel",
   pending = false,
   onConfirm,
@@ -84,7 +85,11 @@ export default function ConfirmDialog({
           <Button variant="secondary" onClick={onCancel} disabled={pending}>
             {cancelLabel}
           </Button>
-          <Button variant="danger" onClick={onConfirm} disabled={pending}>
+          <Button
+            variant={confirmVariant}
+            onClick={onConfirm}
+            disabled={pending}
+          >
             {pending ? "Working…" : confirmLabel}
           </Button>
         </div>

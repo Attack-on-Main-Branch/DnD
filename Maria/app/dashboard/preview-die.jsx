@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 
-import { prefersReducedMotion } from "@/app/components/use-reduced-motion";
+import { useReducedMotion } from "@/app/components/use-reduced-motion";
 
 import {
   PREVIEW_DIE,
@@ -54,7 +54,7 @@ export default function PreviewDie({
   still: picture = null,
   className = "size-32",
 }) {
-  const [still] = useState(() => prefersReducedMotion());
+  const still = useReducedMotion();
   const [seen, setSeen] = useState(false);
   const button = useRef(null);
   const drag = useRef(null);

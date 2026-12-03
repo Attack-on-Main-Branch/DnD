@@ -13,6 +13,19 @@ export function characterSheetPath(characterId) {
   return `/dashboard/character/${characterId}`;
 }
 
+export const CHARACTER_TAB_QUERY = "tab";
+export const SKIN_TAB_QUERY = "skinTab";
+export const TRADE_OFFER_QUERY = "offer";
+
+export function characterTradePath(characterId, offerId) {
+  const query = new URLSearchParams({
+    [CHARACTER_TAB_QUERY]: "skins",
+    [SKIN_TAB_QUERY]: "trade",
+    [TRADE_OFFER_QUERY]: offerId,
+  });
+  return `${characterSheetPath(characterId)}?${query}`;
+}
+
 /**
  * The seat a Dungeon Master takes, as against a character's id. A word rather
  * than a uuid because there is no row behind it — the chair belongs to whoever

@@ -70,6 +70,8 @@ export default function EditModal({
   const titleId = useId();
   const sizing = SIZES[size] ?? SIZES.sheet;
   const detail = size === "detail";
+  const overflow =
+    size === "banner" ? "overflow-hidden" : "scroll-gold overflow-y-auto";
 
   const reduceMotion = useReducedMotion();
 
@@ -159,8 +161,8 @@ export default function EditModal({
               variant: "solid",
               glow: true,
               className:
-                `edit-dialog scroll-gold m-auto ${sizing.dialog} ` +
-                "overflow-y-auto rounded-2xl p-0 text-ink backdrop:bg-black/50",
+                `edit-dialog m-auto ${sizing.dialog} ${overflow} ` +
+                "rounded-2xl p-0 text-ink backdrop:bg-black/50",
             })
       }
     >

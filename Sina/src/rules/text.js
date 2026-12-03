@@ -1,4 +1,13 @@
-/** The two text rules every form in the app has to apply the same way. */
+/** The text rules every form in the app has to apply the same way. */
+
+export function isUuid(value) {
+  return (
+    typeof value === "string" &&
+    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
+      value,
+    )
+  );
+}
 
 /**
  * A textarea's API value (what `.value` and `maxlength` see) breaks lines with

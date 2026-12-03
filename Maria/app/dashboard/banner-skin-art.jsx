@@ -1,7 +1,7 @@
 "use client";
 
 import dynamic from "next/dynamic";
-import { memo } from "react";
+import { memo, Suspense } from "react";
 
 import { bannerSkinDetails } from "./banner-presentation";
 
@@ -40,7 +40,9 @@ function BannerSkinArt({
       aria-hidden="true"
       className={`pointer-events-none absolute inset-0 -z-10 overflow-hidden rounded-[inherit] ${className}`}
     >
-      <Finish animated={animated} sizes={sizes} diceColor={diceColor} />
+      <Suspense fallback={null}>
+        <Finish animated={animated} sizes={sizes} diceColor={diceColor} />
+      </Suspense>
     </span>
   );
 }

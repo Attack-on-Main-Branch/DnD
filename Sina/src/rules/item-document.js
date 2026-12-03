@@ -1,15 +1,10 @@
+import { isUuid } from "./text.js";
+
 export const MAX_ITEM_DOCUMENT_BYTES = 25 * 1024 * 1024;
 export const ITEM_DOCUMENT_MIME_TYPE = "application/octet-stream";
 export const MAX_ITEM_DOCUMENT_NAME_LENGTH = 120;
 
-export function isItemDocumentId(value) {
-  return (
-    typeof value === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      value,
-    )
-  );
-}
+export const isItemDocumentId = isUuid;
 
 export function isItemDocumentPath(value, campaignId) {
   if (typeof value !== "string") return false;
