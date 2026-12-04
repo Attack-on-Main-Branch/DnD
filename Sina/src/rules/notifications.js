@@ -7,8 +7,12 @@
  * codes below are all this layer says about one.
  */
 
-/** Mirrored by the `type` CHECK in 20260820120000_notifications.sql. */
-export const NOTIFICATION_TYPES = ["campaign_invite", "system_changelog"];
+/** Mirrored by the notifications `type` CHECK. */
+export const NOTIFICATION_TYPES = [
+  "campaign_invite",
+  "system_changelog",
+  "skin_trade",
+];
 
 /** Mirrored by the `status` CHECK in the same migration. */
 export const NOTIFICATION_STATUSES = [

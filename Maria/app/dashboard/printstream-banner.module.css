@@ -1,6 +1,7 @@
 .surface {
   position: absolute;
   inset: 0;
+  container: printstream / inline-size;
   overflow: hidden;
   border-radius: inherit;
   background: var(--color-printstream-paper);
@@ -53,6 +54,13 @@
     0 0 0 4px
       color-mix(in srgb, var(--color-printstream-paper) 85%, transparent),
     inset 0 1px 0 var(--color-printstream-paper);
+}
+
+@container printstream (max-width: 6rem) {
+  .grain,
+  .edge {
+    display: none;
+  }
 }
 
 @keyframes pearl-turn {

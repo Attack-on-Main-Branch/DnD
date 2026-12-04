@@ -16,6 +16,17 @@
  */
 export const CHANGELOG = [
   {
+    version: "2.3.0",
+    date: "2026-11-25",
+    title: "Trade skins with your party",
+    changes: ["You can now trade skins between campaign members."],
+    fixes: [
+      "Character sheets load cleanly with reduced motion enabled.",
+      "The character sheet stays visible when switching to Banners.",
+      "The enlarged banner preview opens without a scrollbar.",
+    ],
+  },
+  {
     version: "2.2.0",
     date: "2026-11-15",
     title: "Banners, coin, and your next move",

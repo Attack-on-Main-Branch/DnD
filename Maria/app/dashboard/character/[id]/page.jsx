@@ -17,6 +17,7 @@ import { listCharacterSpells } from "sina/data/spells";
 import { characterHandle } from "sina/rules/character";
 import { canOpenContainer, readContainers } from "sina/rules/containers";
 import { unlockedDiceSkins, unlockedBannerSkins } from "sina/rules/dice-pouch";
+import { isUuid } from "sina/rules/text";
 
 import { diceColorHex } from "@/app/dashboard/character-presentation";
 
@@ -24,7 +25,11 @@ import Avatar from "@/app/components/ui/avatar";
 import PlayButton from "@/app/components/ui/play-button";
 import { surfaceClasses } from "@/app/components/ui/surface";
 import { logFailure } from "@/lib/errors";
-import { campaignTablePath } from "@/lib/routes";
+import {
+  campaignTablePath,
+  CHARACTER_TAB_QUERY,
+  TRADE_OFFER_QUERY,
+} from "@/lib/routes";
 import { createClient, currentUser } from "@/lib/supabase";
 
 import {
@@ -37,7 +42,7 @@ import {
   StoryPanel,
 } from "./character-panels";
 import EditCharacterPencil from "./edit-character-pencil";
-import TabStrip from "@/app/components/ui/tab-strip";
+import { QueryTabStrip } from "@/app/components/ui/tab-strip";
 
 /**
  * Locale and time zone are both pinned: `toLocaleDateString()` reads them from
@@ -84,8 +89,9 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function CharacterPage({ params }) {
-  const { id } = await params;
+export default async function CharacterPage({ params, searchParams }) {
+  const [{ id }, query] = await Promise.all([params, searchParams]);
+  const linkedTradeId = query[TRADE_OFFER_QUERY];
   // `user` is loaded too, for the guard inside the loader — the header that
   // used to need it here now comes from dashboard/layout.jsx.
   const {
@@ -237,7 +243,9 @@ export default async function CharacterPage({ params }) {
             Built here, on the server, and handed over as rendered output. The
             tabstrip needs the browser; the panels do not.
           */}
-        <TabStrip
+        <QueryTabStrip
+          queryKey={CHARACTER_TAB_QUERY}
+          clearOnSelect={TRADE_OFFER_QUERY}
           tabs={SHEET_TABS}
           label="Character sheet sections"
           // The pen at the far end of the tab row. A Client Component handed
@@ -271,6 +279,9 @@ export default async function CharacterPage({ params }) {
                 character={character}
                 unlocked={diceSkins}
                 bannerUnlocked={bannerSkins}
+                linkedTradeId={
+                  isUuid(linkedTradeId) ? linkedTradeId.toLowerCase() : null
+                }
               />
             ),
           }}

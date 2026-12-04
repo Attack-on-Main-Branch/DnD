@@ -1,5 +1,6 @@
 "use client";
 
+import { useSearchParams } from "next/navigation";
 import { useEffect, useId, useRef, useState } from "react";
 
 import { ButtonContent } from "@/app/components/ui/button";
@@ -23,9 +24,23 @@ const SLIDE_MS = 320;
  * Passed through like the panels, and outside the `tablist` so the role stays
  * honest.
  */
-export default function TabStrip({ tabs, label, panels, action = null }) {
-  const [active, setActive] = useState(tabs[0].value);
-  const [opened, setOpened] = useState(() => new Set([tabs[0].value]));
+export default function TabStrip({
+  tabs,
+  label,
+  panels,
+  action = null,
+  value,
+  onSelect,
+}) {
+  const [selected, setSelected] = useState(tabs[0].value);
+  const active = value ?? selected;
+  const [opened, setOpened] = useState(() => new Set([active]));
+  if (
+    !opened.has(active) &&
+    tabs.some((tab) => tab.value === active && tab.defer)
+  ) {
+    setOpened(new Set(opened).add(active));
+  }
   const baseId = useId();
   const tabRefs = useRef({});
   const stripRef = useRef(null);
@@ -73,14 +88,7 @@ export default function TabStrip({ tabs, label, panels, action = null }) {
     };
   }, [active, reduceMotion]);
 
-  function selectTab(value) {
-    setActive(value);
-    if (tabs.some((tab) => tab.value === value && tab.defer)) {
-      setOpened((previous) =>
-        previous.has(value) ? previous : new Set(previous).add(value),
-      );
-    }
-  }
+  const selectTab = onSelect ?? setSelected;
 
   function focusTab(value) {
     selectTab(value);
@@ -226,5 +234,24 @@ export default function TabStrip({ tabs, label, panels, action = null }) {
         );
       })}
     </div>
+  );
+}
+
+export function QueryTabStrip({ queryKey, clearOnSelect, tabs, ...props }) {
+  const query = useSearchParams();
+  const requested = query.get(queryKey);
+  const active =
+    tabs.find((tab) => tab.value === requested)?.value ?? tabs[0].value;
+
+  function selectTab(value) {
+    if (value === active) return;
+    const url = new URL(window.location.href);
+    url.searchParams.set(queryKey, value);
+    if (clearOnSelect) url.searchParams.delete(clearOnSelect);
+    window.history.replaceState(null, "", url);
+  }
+
+  return (
+    <TabStrip {...props} tabs={tabs} value={active} onSelect={selectTab} />
   );
 }

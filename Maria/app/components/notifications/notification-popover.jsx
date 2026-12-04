@@ -1,7 +1,9 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useRef } from "react";
 import { inviteDetails, isAnswerable } from "sina/rules/notifications";
+import { isUuid } from "sina/rules/text";
 
 import { openChangelog } from "@/app/components/changelog-control";
 import { ButtonContent, buttonClasses } from "@/app/components/ui/button";
@@ -9,6 +11,7 @@ import {
   FADED_RULE_CLASSES,
   surfaceClasses,
 } from "@/app/components/ui/surface";
+import { characterTradePath } from "@/lib/routes";
 
 /** Same UTC formatting as the campaign page, so a date cannot rehydrate differently. */
 const SENT_FORMAT = new Intl.DateTimeFormat("en-GB", {
@@ -236,6 +239,7 @@ export default function NotificationPopover({
                 onAccept={onAccept}
                 onDecline={onDecline}
                 onDismiss={onDismiss}
+                onOpenTrade={() => onClose({ restoreFocus: false })}
                 onOpenChangelog={() => {
                   onClose({ restoreFocus: false });
                   openChangelog({ returnFocus: triggerRef.current });
@@ -264,10 +268,13 @@ function NotificationItem({
   onAccept,
   onDecline,
   onDismiss,
+  onOpenTrade,
   onOpenChangelog,
 }) {
   const invite = inviteDetails(notification);
   const waiting = isAnswerable(notification);
+  const trade = notification.type === "skin_trade";
+  const tradeCharacterId = notification.data?.character_id;
 
   return (
     <article>
@@ -288,6 +295,11 @@ function NotificationItem({
             <>
               An invitation to{" "}
               <span className="text-gold">{invite.campaignTitle}</span>
+            </>
+          ) : trade ? (
+            <>
+              Trade offer from{" "}
+              <span className="text-gold">{notification.title}</span>
             </>
           ) : (
             notification.title
@@ -370,6 +382,17 @@ function NotificationItem({
             <p className="font-mono text-[10px] tracking-[0.16em] text-ink/40 uppercase">
               {notification.status === "accepted" ? "Accepted" : "Declined"}
             </p>
+          )}
+
+          {trade && isUuid(tradeCharacterId) && (
+            <Link
+              href={characterTradePath(tradeCharacterId, notification.id)}
+              onNavigate={onOpenTrade}
+              scroll={false}
+              className={ACTION_CLASSES}
+            >
+              <ButtonContent>View trade</ButtonContent>
+            </Link>
           )}
 
           {notification.type === "system_changelog" && (

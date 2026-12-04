@@ -1,13 +1,16 @@
+import { useEffect, useRef, useState } from "react";
 import { healthFraction, healthTier } from "sina/rules/health";
 
 import Avatar from "@/app/components/ui/avatar";
 import HealthBar from "@/app/components/ui/health-bar";
 import { surfaceClasses } from "@/app/components/ui/surface";
+import { observeBannerMotion } from "@/lib/banner-motion.mjs";
 
 import ArmorShield, { ArmorValue } from "./armor-shield";
 import BannerIdentity from "./banner-identity";
 import BannerSkinArt from "./banner-skin-art";
 import { bannerSurfaceClass } from "./banner-presentation";
+import BannerThumbnail from "./banner-thumbnail";
 import { diceColorHex } from "./character-presentation";
 import { healthBarClass } from "./health-presentation";
 import LevelArmorFrame from "./level-armor-frame";
@@ -23,19 +26,31 @@ export default function BannerPreview({
   const max = character.max_hp ?? 1;
   const tierClass = healthBarClass(healthTier(current, max));
   const bannerClass = bannerSurfaceClass(skin);
+  const frame = useRef(null);
+  const [readyForMotion, setReadyForMotion] = useState(false);
+
+  useEffect(() => {
+    if (!animated || readyForMotion) return;
+    return observeBannerMotion(frame.current, (playing) => {
+      if (playing) setReadyForMotion(true);
+    });
+  }, [animated, readyForMotion]);
 
   return (
     <div
+      ref={frame}
       className={surfaceClasses({
         className: `relative isolate mx-auto flex aspect-banner min-h-28 w-full flex-col rounded-xl ${bannerClass} lit-health ${tierClass}`,
       })}
     >
-      <BannerSkinArt
-        skin={skin}
-        diceColor={diceColor}
-        animated={animated}
-        sizes="(max-width: 768px) 100vw, 512px"
-      />
+      <BannerThumbnail skin={skin} diceColor={diceColor} eager />
+      {animated && readyForMotion && (
+        <BannerSkinArt
+          skin={skin}
+          diceColor={diceColor}
+          sizes="(max-width: 768px) 100vw, 512px"
+        />
+      )}
       <div className="relative col-start-1 row-start-1 flex min-w-0 flex-1 flex-col justify-center p-4">
         <BannerIdentity
           portrait={

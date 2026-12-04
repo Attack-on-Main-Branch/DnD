@@ -1,6 +1,6 @@
 {
   "name": "sina",
-  "version": "2.6.0",
+  "version": "2.3.0",
   "private": true,
   "type": "module",
   "description": "Backend: database schema, data access and the rules that guard it.",
@@ -17,6 +17,8 @@
     "./rules/character": "./src/rules/character.js",
     "./rules/skins": "./src/rules/skins.js",
     "./data/skins": "./src/data/skins.js",
+    "./data/skin-trades": "./src/data/skin-trades.js",
+    "./rules/skin-trades": "./src/rules/skin-trades.js",
     "./rules/dice-pouch": "./src/rules/dice-pouch.js",
     "./rules/character-stats": "./src/rules/character-stats.js",
     "./rules/combat": "./src/rules/combat.js",

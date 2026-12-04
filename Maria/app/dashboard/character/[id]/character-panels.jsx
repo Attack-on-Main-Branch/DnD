@@ -1,3 +1,5 @@
+import { Suspense } from "react";
+import { listSkinTradePartners, listSkinTrades } from "sina/data/skin-trades";
 import {
   alignmentLabel,
   classLabel,
@@ -18,9 +20,12 @@ import XpMeter from "@/app/dashboard/xp-meter";
 import SheetSkins from "@/app/dashboard/sheet-skins";
 import { saveBannerSkin } from "@/app/actions/skins";
 import { saveCharacterDice } from "@/app/actions/characters";
+import { logFailure } from "@/lib/errors";
+import { createClient } from "@/lib/supabase";
 import SheetFeatures from "./sheet-features";
 import SheetPack from "./sheet-pack";
 import SheetSpellbook from "./sheet-spellbook";
+import SheetTrades from "./sheet-trades";
 
 /**
  * The six tab panels, as Server Components — none of them needs the browser,
@@ -155,13 +160,37 @@ export function FeaturePanel({ characterId, features }) {
 }
 
 /** The dice this character throws. Its own client component — see sheet-dice.jsx. */
-export function SkinsPanel({ character, unlocked, bannerUnlocked }) {
+export function SkinsPanel({
+  character,
+  unlocked,
+  bannerUnlocked,
+  linkedTradeId,
+}) {
   return (
     <SheetSkins
       saveDice={saveCharacterDice.bind(null, character.id)}
       saveBanner={saveBannerSkin.bind(null, character.id)}
       bannerSkin={character.banner_skin}
       bannerUnlocked={bannerUnlocked}
+      trade={
+        character.kind === "player" && (
+          <Suspense
+            fallback={
+              <p role="status" className="text-sm text-ink/60">
+                Loading trades…
+              </p>
+            }
+          >
+            <TradePanel
+              characterId={character.id}
+              diceColor={character.dice_color}
+              dice={unlocked}
+              banners={bannerUnlocked}
+              linkedId={linkedTradeId}
+            />
+          </Suspense>
+        )
+      }
       character={{
         name: character.name,
         discriminator: character.discriminator,
@@ -179,6 +208,38 @@ export function SkinsPanel({ character, unlocked, bannerUnlocked }) {
       diceColor={character.dice_color}
       diceSkin={character.dice_skin}
       unlocked={unlocked}
+    />
+  );
+}
+
+async function TradePanel({ characterId, diceColor, dice, banners, linkedId }) {
+  const supabase = await createClient();
+  const [partners, trades] = await Promise.all([
+    listSkinTradePartners(supabase, characterId),
+    listSkinTrades(supabase, characterId, linkedId),
+  ]);
+
+  if (partners.error || trades.error) {
+    logFailure("listSkinTradePartners", partners.error);
+    logFailure("listSkinTrades", trades.error);
+    return (
+      <p role="alert" className="text-sm text-ink/70">
+        Could not load trades. Try refreshing the sheet.
+      </p>
+    );
+  }
+
+  return (
+    <SheetTrades
+      key={characterId}
+      characterId={characterId}
+      diceColor={diceColor}
+      owned={[
+        ...dice.map((skin) => `dice:${skin}`),
+        ...banners.map((skin) => `banner:${skin}`),
+      ]}
+      partners={partners.data}
+      trades={trades.data}
     />
   );
 }

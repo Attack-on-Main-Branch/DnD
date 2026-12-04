@@ -6,6 +6,7 @@ import { surfaceClasses } from "@/app/components/ui/surface";
 
 import BannerSkinArt from "./banner-skin-art";
 import { bannerSkinDetails } from "./banner-presentation";
+import BannerThumbnail from "./banner-thumbnail";
 
 export default function BannerPreviewDialog({
   open,
@@ -39,6 +40,7 @@ export default function BannerPreviewDialog({
             "relative isolate aspect-banner w-full overflow-hidden rounded-xl",
         })}
       >
+        <BannerThumbnail skin={skin} diceColor={diceColor} eager />
         <BannerSkinArt
           skin={skin}
           diceColor={diceColor}

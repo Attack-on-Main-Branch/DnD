@@ -1,3 +1,5 @@
+import { isUuid } from "./text.js";
+
 /**
  * A fight at the table: whether one is happening, whose turn it is, and the
  * order the turn walks down. Bounds and shapes only — who may begin a fight is a
@@ -14,12 +16,7 @@ export const MIN_COMBAT_ROUND = 1;
 export const MAX_MOVEMENT_STEP = 1_000_000;
 
 export function readTurnId(value) {
-  return typeof value === "string" &&
-    /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(
-      value,
-    )
-    ? value
-    : null;
+  return isUuid(value) ? value : null;
 }
 
 export function movementFeet(value) {
