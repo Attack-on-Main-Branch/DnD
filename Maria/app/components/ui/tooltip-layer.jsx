@@ -3,6 +3,8 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 
+import { HOVER_NOTE_CLASSES } from "./hover-note";
+
 export default function TooltipLayer() {
   const [note, setNote] = useState(null);
   const popupRef = useRef(null);
@@ -33,18 +35,19 @@ export default function TooltipLayer() {
       const described = anchor.contains(document.activeElement)
         ? document.activeElement
         : anchor;
+      const {
+        tooltip: text,
+        tooltipTitle: title,
+        tooltipVariant: variant,
+      } = anchor.dataset;
       setNote((current) =>
         current?.anchor === anchor &&
         current.described === described &&
-        current.text === anchor.dataset.tooltip &&
-        current.title === anchor.dataset.tooltipTitle
+        current.text === text &&
+        current.title === title &&
+        current.variant === variant
           ? current
-          : {
-              anchor,
-              described,
-              title: anchor.dataset.tooltipTitle,
-              text: anchor.dataset.tooltip,
-            },
+          : { anchor, described, title, text, variant },
       );
     }
 
@@ -127,6 +130,10 @@ export default function TooltipLayer() {
 
     const box = anchor.getBoundingClientRect();
     const tip = popup.getBoundingClientRect();
+    if (!tip.width) {
+      if (popover) popup.hidePopover();
+      return;
+    }
     const gap = 8;
     const gutter = 12;
     const viewportWidth = document.documentElement.clientWidth;
@@ -149,11 +156,13 @@ export default function TooltipLayer() {
       .matches
       ? null
       : popup.animate(
-          [
-            { opacity: 0, transform: "scale(0.95)" },
-            { opacity: 1, transform: "scale(1)" },
-          ],
-          { duration: 150, easing: "ease-out" },
+          note.variant === "note"
+            ? [{ opacity: 0 }, { opacity: 1 }]
+            : [
+                { opacity: 0, transform: "scale(0.95)" },
+                { opacity: 1, transform: "scale(1)" },
+              ],
+          { duration: note.variant === "note" ? 200 : 150, easing: "ease-out" },
         );
 
     const described = note.described;
@@ -182,7 +191,11 @@ export default function TooltipLayer() {
           role="tooltip"
           popover="manual"
           style={{ visibility: "hidden", animation: "none" }}
-          className="pointer-events-none fixed inset-auto z-50 m-0 w-max max-w-[min(20rem,calc(100vw-1.5rem))] rounded-lg border border-gold/35 bg-surface/95 px-2.5 py-2 font-sans text-[0.7rem] leading-relaxed text-ink/80 shadow-xl"
+          className={`pointer-events-none fixed inset-auto z-50 m-0 w-max max-w-[min(20rem,calc(100vw-1.5rem))] ${
+            note.variant === "note"
+              ? HOVER_NOTE_CLASSES
+              : "rounded-lg border border-gold/35 bg-surface/95 px-2.5 py-2 font-sans text-[0.7rem] leading-relaxed text-ink/80 shadow-xl"
+          } ${note.variant === "desktop" ? "max-sm:hidden" : ""}`}
         >
           {note.title && (
             <span className="mb-1 block font-display font-semibold tracking-wide text-gold">

@@ -70,8 +70,12 @@ export async function setTokenInitiative(supabase, { tokenId, initiative }) {
   );
 }
 
-/** Off the bottom is the top again, a round later. */
-export async function advanceCombatTurn(supabase, campaignId) {
+export async function stepCombatTurn(supabase, campaignId, backwards = false) {
+  if (backwards) {
+    return answer(
+      await supabase.rpc("previous_combat_turn", { p_campaign_id: campaignId }),
+    );
+  }
   let result = await supabase.rpc("advance_combat_turn_locked", {
     p_campaign_id: campaignId,
   });

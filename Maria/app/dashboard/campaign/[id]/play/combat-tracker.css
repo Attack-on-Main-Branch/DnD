@@ -113,7 +113,6 @@
 
 .initiative-actions {
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.5rem;
   margin-top: 0.5rem;
 }
@@ -137,7 +136,7 @@
   background: color-mix(in srgb, var(--color-ruby) 20%, transparent);
 }
 
-.initiative-end:hover {
+.initiative-actions .initiative-end:hover:not(:disabled) {
   background: color-mix(in srgb, var(--color-ruby) 32%, transparent);
 }
 
@@ -150,12 +149,19 @@
     inset 0 0 0.4rem var(--gold-12);
 }
 
-.initiative-next:hover:not(:disabled) {
+.initiative-actions .initiative-previous {
+  color: var(--color-gold);
+  border-color: var(--gold-35);
+  background: var(--gold-10);
+}
+
+.initiative-actions
+  :is(.initiative-next, .initiative-previous):hover:not(:disabled) {
   background: var(--gold-25);
   box-shadow: 0 0 0.75rem var(--gold-55);
 }
 
-.initiative-next:disabled {
+.initiative-actions button:disabled {
   opacity: 0.48;
   cursor: not-allowed;
 }
