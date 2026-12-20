@@ -3,6 +3,7 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   MAX_INITIATIVE,
+  MIN_COMBAT_ROUND,
   MIN_INITIATIVE,
   parseInitiative,
 } from "sina/rules/combat";
@@ -175,11 +176,14 @@ function InitiativeOrder({ combat, canManage, seatCharacterId }) {
     order,
     round,
     conclude,
-    nextTurn,
+    moveTurn,
+    movingTurn,
     setInitiative,
   } = combat;
   const scroller = useRef(null);
   const activeIndex = pieces.findIndex((piece) => piece.id === activeTokenId);
+  const atStart =
+    round === MIN_COMBAT_ROUND && (!activeTokenId || activeIndex === 0);
 
   useLayoutEffect(() => {
     const viewport = scroller.current;
@@ -211,16 +215,29 @@ function InitiativeOrder({ combat, canManage, seatCharacterId }) {
         </div>
         {canManage && (
           <div className="initiative-actions">
-            <button type="button" onClick={conclude} className="initiative-end">
-              End combat
-            </button>
             <button
               type="button"
-              onClick={nextTurn}
-              disabled={order.length === 0}
+              onClick={() => moveTurn(false)}
+              disabled={movingTurn || order.length === 0}
               className="initiative-next"
             >
               Next turn
+            </button>
+            <button
+              type="button"
+              onClick={() => moveTurn(true)}
+              disabled={movingTurn || order.length === 0 || atStart}
+              className="initiative-previous"
+            >
+              Previous turn
+            </button>
+            <button
+              type="button"
+              onClick={conclude}
+              disabled={movingTurn}
+              className="initiative-end"
+            >
+              End combat
             </button>
           </div>
         )}
@@ -258,12 +275,13 @@ function InitiativeEntry({ piece, active, onWrite }) {
       className="initiative-row"
       data-enemy={Boolean(piece.templateId) || undefined}
     >
-      <div className="initiative-capsule">
-        <span
-          className="initiative-face"
-          data-tooltip={piece.isHidden ? "Hidden from players" : piece.label}
-          data-tooltip-title={piece.isHidden ? piece.label : undefined}
-        >
+      <div
+        className="initiative-capsule"
+        data-tooltip={piece.isHidden ? "Hidden from players" : piece.label}
+        data-tooltip-title={piece.isHidden ? piece.label : undefined}
+        data-tooltip-variant="note"
+      >
+        <span className="initiative-face">
           <Face piece={piece} />
         </span>
         {onWrite ? (

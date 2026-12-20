@@ -2,9 +2,9 @@ import assert from "node:assert/strict";
 import { test } from "node:test";
 import { stubQuery } from "../supabase-stub.js";
 import {
-  advanceCombatTurn,
   finishCharacterTurn,
   getCampaignCombat,
+  stepCombatTurn,
 } from "./combat.js";
 
 test("finishing a player turn sends its character and expected turn to the guarded RPC", async () => {
@@ -35,8 +35,17 @@ test("a stale or unauthorized player turn is a refusal", async () => {
 
 test("DM turns use the serialized advance function", async () => {
   const client = stubQuery({ data: true, error: null });
-  await advanceCombatTurn(client, "campaign");
+  await stepCombatTurn(client, "campaign");
   assert.equal(client.lastRpc.name, "advance_combat_turn_locked");
+});
+
+test("moving backwards calls the dedicated DM RPC", async () => {
+  const client = stubQuery({ data: true, error: null });
+  await stepCombatTurn(client, "campaign", true);
+  assert.deepEqual(client.lastRpc, {
+    name: "previous_combat_turn",
+    params: { p_campaign_id: "campaign" },
+  });
 });
 
 test("guidance adds only the public turn fields to the campaign read", async () => {
