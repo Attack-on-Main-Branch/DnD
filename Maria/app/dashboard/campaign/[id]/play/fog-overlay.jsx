@@ -16,11 +16,14 @@ export default function FogOverlay({
   seeThrough,
   enabled = true,
   coverOnLoad = false,
+  fullCover = false,
+  immediate = false,
   style,
   frameRatio,
 }) {
   const hostRef = useRef(null);
   const enabledRef = useRef(enabled);
+  const immediateRef = useRef(immediate);
   const redrawRef = useRef(null);
   const framed = frameRatio !== undefined;
 
@@ -30,9 +33,13 @@ export default function FogOverlay({
   }, [enabled]);
 
   useEffect(() => {
+    immediateRef.current = immediate;
+  }, [immediate]);
+
+  useEffect(() => {
     const renderer = createFogRenderer(hostRef.current, seeThrough);
     const host = hostRef.current;
-    const pad = framed ? createFramedFogMask() : null;
+    const pad = framed || fullCover ? createFramedFogMask() : null;
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     let frame = null;
     let lastFrame = 0;
@@ -43,7 +50,7 @@ export default function FogOverlay({
 
     function draw(now) {
       transitioning = renderer.draw(motion.matches ? 0 : now / 1000, now);
-      if (covered && (maskRef.current || !enabledRef.current)) {
+      if (covered && (fullCover || maskRef.current || !enabledRef.current)) {
         host.removeAttribute("data-fog-pending");
         covered = false;
       }
@@ -70,7 +77,7 @@ export default function FogOverlay({
     }
 
     function update(change, resizedAt) {
-      const source = maskRef.current;
+      const source = fullCover ? null : maskRef.current;
       const padded = pad?.(
         source,
         host.clientWidth,
@@ -81,18 +88,20 @@ export default function FogOverlay({
       const mask = pad ? padded?.canvas : source;
       if (!mask) return;
       edgeFog = padded?.edgeFog ?? false;
+      const snap = immediateRef.current;
       renderer.update(
         mask,
         {
           ...(framed ? null : change),
           feathered: edgeFog,
-          immediate: seeThrough || motion.matches || Boolean(change?.immediate),
+          immediate:
+            snap || seeThrough || motion.matches || Boolean(change?.immediate),
         },
         resizedAt,
       );
       dirty = true;
       // A backing-store resize clears the canvas, so redraw before this layout is painted.
-      if (resizedAt !== undefined) draw(resizedAt);
+      if (snap || resizedAt !== undefined) draw(resizedAt ?? performance.now());
       schedule();
     }
 
@@ -110,15 +119,15 @@ export default function FogOverlay({
 
     update();
     redrawRef.current = () => update();
-    const unsubscribe = subscribe(update);
-    const observer = framed
+    const unsubscribe = subscribe?.(update);
+    const observer = pad
       ? new ResizeObserver(() => update({ immediate: true }, performance.now()))
       : null;
     observer?.observe(host);
     document.addEventListener("visibilitychange", resume);
     motion.addEventListener("change", changeMotion);
     return () => {
-      unsubscribe();
+      unsubscribe?.();
       observer?.disconnect();
       redrawRef.current = null;
       if (frame !== null) cancelAnimationFrame(frame);
@@ -126,7 +135,15 @@ export default function FogOverlay({
       motion.removeEventListener("change", changeMotion);
       renderer.dispose();
     };
-  }, [coverOnLoad, framed, frameRatio, maskRef, seeThrough, subscribe]);
+  }, [
+    coverOnLoad,
+    framed,
+    frameRatio,
+    fullCover,
+    maskRef,
+    seeThrough,
+    subscribe,
+  ]);
 
   return (
     <div
@@ -148,5 +165,27 @@ export default function FogOverlay({
         }}
       />
     </div>
+  );
+}
+
+export function MapCover({ covered, inert = false, children }) {
+  return (
+    <>
+      <div
+        className={covered ? "invisible contents" : "contents"}
+        inert={covered || inert || undefined}
+      >
+        {children}
+      </div>
+      {covered && (
+        <div
+          role="img"
+          aria-label="Map hidden by the Dungeon Master"
+          className="absolute inset-0 z-30 overflow-hidden rounded-xl bg-surface"
+        >
+          <FogOverlay fullCover />
+        </div>
+      )}
+    </>
   );
 }

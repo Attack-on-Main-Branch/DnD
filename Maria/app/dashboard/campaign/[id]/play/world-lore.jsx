@@ -6,6 +6,7 @@ import WorldGlobe from "@/app/components/ui/world-globe";
 
 import CampaignMap from "../campaign-map";
 import TablePopover, { POPOVER_BODY_CLASSES } from "./table-popover";
+import { useTableMaps } from "./table-maps";
 import { usePlacedTokens } from "./table-state";
 
 /**
@@ -48,6 +49,8 @@ export default function WorldLore({
   inline = false,
 }) {
   const placed = usePlacedTokens();
+  const { mapCovered } = useTableMaps();
+  const showMap = mapUrl && !mapCovered;
 
   const party = useMemo(() => standingOn(placed, mapId), [mapId, placed]);
 
@@ -67,7 +70,7 @@ export default function WorldLore({
       <div
         data-popover-body
         className={`scroll-gold overflow-y-auto ${
-          mapUrl ? POPOVER_BODY_CLASSES : "max-h-80"
+          showMap ? POPOVER_BODY_CLASSES : "max-h-80"
         }`}
       >
         <div className="flex flex-col gap-5 px-5 py-4">
@@ -86,7 +89,7 @@ export default function WorldLore({
             </div>
           )}
 
-          {mapUrl && (
+          {showMap && (
             <section>
               <h3 className="font-mono text-[0.625rem] tracking-[0.16em] text-ink/45 uppercase">
                 World map

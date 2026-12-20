@@ -16,7 +16,7 @@ import { activateCampaignMap } from "@/app/actions/campaign-maps";
 import { useLiveRefresh } from "@/app/components/notifications/use-live-refresh";
 import { useToast } from "@/app/components/ui/toast";
 
-import { ruleMapGrid } from "./actions";
+import { changeTableMapVisibility, ruleMapGrid } from "./actions";
 import { paintMapFog, switchMapFog } from "./fog-actions";
 import { gatherReads } from "./read-table";
 import { useFogMask } from "./use-fog";
@@ -41,6 +41,10 @@ const RESTING = {
   activeUrl: null,
   isWorldMap: false,
   isScene: false,
+  mapHidden: false,
+  mapCovered: false,
+  mapVisibilityPending: false,
+  setMapHidden: () => {},
   natural: null,
   resync: () => {},
   choose: () => {},
@@ -67,18 +71,33 @@ export function useTableMaps() {
   return useContext(MapsContext);
 }
 
+function activeMapFrom(maps, activeId) {
+  return (
+    maps.find((map) => map.id === activeId) ??
+    maps.find((map) => map.is_world_map) ??
+    null
+  );
+}
+
 export default function TableMaps({
   campaignId,
   maps: served,
   activeId: servedActive,
+  mapHidden: servedHidden = false,
   worldUrl: servedWorld,
   children,
 }) {
   const [maps, setMaps] = useState(served);
   const [activeId, setActiveId] = useState(servedActive ?? null);
   const [displayUrl, setDisplayUrl] = useState(servedWorld);
+  const [visibility, setVisibility] = useState({
+    hidden: servedHidden,
+    revealMap: null,
+    writtenAt: 0,
+  });
+  const [mapVisibilityPending, setMapVisibilityPending] = useState(false);
 
-  const { send, display } = useTableWire();
+  const { send, display, head } = useTableWire();
   const { show } = useToast();
 
   /**
@@ -116,7 +135,7 @@ export default function TableMaps({
     () =>
       gatherReads(
         campaignId,
-        (slices) => {
+        (slices, askedAt) => {
           if (slices.maps) {
             setMaps(slices.maps);
           }
@@ -128,6 +147,27 @@ export default function TableMaps({
           if (slices.worldUrl !== undefined) {
             setDisplayUrl(slices.worldUrl);
           }
+
+          if (
+            typeof slices.mapHidden === "boolean" &&
+            (slices.mapHidden || slices.maps)
+          ) {
+            setVisibility((current) => {
+              if (
+                askedAt < current.writtenAt ||
+                current.hidden === slices.mapHidden
+              )
+                return current;
+
+              return {
+                ...current,
+                hidden: slices.mapHidden,
+                revealMap: slices.mapHidden
+                  ? null
+                  : activeMapFrom(slices.maps, slices.activeMapId),
+              };
+            });
+          }
         },
         display,
       ),
@@ -137,6 +177,8 @@ export default function TableMaps({
   const resync = useCallback(() => {
     reread({ maps: true });
   }, [reread]);
+
+  useWireMessage("map-visibility", resync);
 
   /* A map ruled. Believed only as far as its shape; `readGridSettings` bounds
      every value on the way in. */
@@ -205,10 +247,7 @@ export default function TableMaps({
 
   /* What is actually on the board: a campaign nobody has switched has no
      `active_map_id` and is showing its world map. */
-  const active =
-    maps.find((map) => map.id === activeId) ??
-    maps.find((map) => map.is_world_map) ??
-    null;
+  const active = activeMapFrom(maps, activeId);
 
   /**
    * The grid as the sliders move it, on this screen alone. DEFERRED COMMIT: a
@@ -289,8 +328,8 @@ export default function TableMaps({
      pixels it has just painted. */
   const painted = useRef(null);
 
-  /** Whether anything has been stamped since the mask last reached the bucket. */
-  const unsaved = useRef(false);
+  const unsavedMap = useRef(null);
+  const fogSave = useRef(null);
 
   const mask = useFogMask({
     mapId: active?.id ?? null,
@@ -298,6 +337,12 @@ export default function TableMaps({
     natural,
     own: painted,
   });
+  const waitingForFog =
+    visibility.revealMap &&
+    fog.enabled &&
+    !mask.ready &&
+    visibility.revealMap.id === active?.id &&
+    visibility.revealMap.fog_mask_url === active.fog_mask_url;
 
   /** One map row, patched on this screen alone. `ruleGrid`'s shape. */
   const ruleFog = useCallback((mapId, patch) => {
@@ -363,70 +408,106 @@ export default function TableMaps({
 
   /** The canvas takes every stamp; the bucket takes what is on it when both
       brushes are down. The other chairs are told the URL, not the pixels. */
-  const settleFog = useCallback(async () => {
-    if (!active) {
-      return;
-    }
+  const settleFog = useCallback(
+    async (mapId, blob) => {
+      if (!blob) {
+        show("That stroke could not be saved. Try again.");
+        return false;
+      }
 
-    const blob = await mask.serialise();
+      const body = new FormData();
 
-    if (!blob) {
-      show("That stroke could not be saved. Try again.");
-      return;
-    }
+      body.append("mask", blob, "fog-mask");
 
-    const body = new FormData();
+      const answer = await paintMapFog(campaignId, mapId, body).catch(
+        () => null,
+      );
 
-    body.append("mask", blob, "fog-mask");
+      if (!answer || answer.kind === "rejected") {
+        show(answer?.message ?? "That did not reach the table. Try again.");
+        resync();
+        return false;
+      }
 
-    const answer = await paintMapFog(campaignId, active.id, body).catch(
-      () => null,
-    );
-
-    if (!answer || answer.kind === "rejected") {
-      show(answer?.message ?? "That did not reach the table. Try again.");
-      resync();
-      return;
-    }
-
-    painted.current = answer.maskUrl;
-    ruleFog(active.id, { fog_mask_url: answer.maskUrl });
-    send({
-      kind: "fog",
-      mapId: active.id,
-      fogEnabled: fog.enabled,
-      maskUrl: answer.maskUrl,
-    });
-  }, [active, campaignId, fog.enabled, mask, resync, ruleFog, send, show]);
+      painted.current = answer.maskUrl;
+      ruleFog(mapId, { fog_mask_url: answer.maskUrl });
+      send({
+        kind: "fog",
+        mapId,
+        fogEnabled: fog.enabled,
+        maskUrl: answer.maskUrl,
+      });
+      return true;
+    },
+    [campaignId, fog.enabled, resync, ruleFog, send, show],
+  );
 
   /** A stamp onto the canvas, and a note that the bucket is behind it. Nothing
       is written here — see `takeBrush`. */
   const paintFog = useCallback(
     (from, to, mode, brush) => {
-      unsaved.current = true;
+      unsavedMap.current = active?.id ?? null;
       mask.stroke(from, to, mode, brush);
     },
-    [mask],
+    [active?.id, mask],
   );
 
   /**
    * BOTH BRUSHES DOWN IS THE WRITE. Swapping one for the other is still
    * painting — opening a room and trimming its edge back is one act — so a swap
    * changes what the next stroke does and writes nothing.
-   *
-   * Read out of `brush` and not a `setBrush` updater: an updater must be pure,
-   * React runs them more than once, and a second run would upload twice.
    */
   const takeBrush = useCallback(
     (next) => {
-      if (brush && !next && unsaved.current) {
-        unsaved.current = false;
-        settleFog();
+      setBrush(next);
+      if (next || !active) return;
+
+      const { id: mapId } = active;
+      if (unsavedMap.current === mapId) {
+        unsavedMap.current = null;
+        const snapshot = mask.serialise();
+        const save = Promise.all([snapshot, fogSave.current?.save])
+          .then(([blob]) => settleFog(mapId, blob))
+          .then((saved) => {
+            if (!saved && fogSave.current?.save === save) {
+              unsavedMap.current ??= mapId;
+            }
+            return saved;
+          });
+        fogSave.current = { mapId, save };
       }
 
-      setBrush(next);
+      return fogSave.current?.mapId === mapId
+        ? fogSave.current.save
+        : undefined;
     },
-    [brush, settleFog],
+    [active, mask, settleFog],
+  );
+
+  const setMapHidden = useCallback(
+    async (hidden) => {
+      if (!head || mapVisibilityPending) return;
+
+      setMapVisibilityPending(true);
+      try {
+        if (!hidden && (await takeBrush(null)) === false) return;
+
+        const answer = await changeTableMapVisibility(campaignId, hidden);
+        if (answer.kind === "rejected") {
+          show(answer.message);
+          return;
+        }
+
+        setVisibility({ hidden, revealMap: null, writtenAt: Date.now() });
+        send({ kind: "map-visibility" });
+      } catch {
+        show("Could not change map visibility. Try again.");
+      } finally {
+        setMapVisibilityPending(false);
+        resync();
+      }
+    },
+    [campaignId, head, mapVisibilityPending, resync, send, show, takeBrush],
   );
 
   /** THE BRUSH GOES DOWN FIRST: the mask holds THIS map's light, and a switch
@@ -469,6 +550,10 @@ export default function TableMaps({
         isWorldMap: world,
         // A painted scene takes no pieces, grid, fog or camera.
         isScene: Boolean(active?.is_scene),
+        mapHidden: visibility.hidden,
+        mapCovered: !head && Boolean(visibility.hidden || waitingForFog),
+        mapVisibilityPending,
+        setMapHidden,
         natural,
         resync,
         choose,

@@ -13,6 +13,7 @@ import DiceBoard from "./dice-board";
 import DiceCapsule from "./dice-capsule";
 import { holdTray } from "./dice-engine";
 import DiceRail from "./dice-rail";
+import { MapCover } from "./fog-overlay";
 import InventoryPack from "./inventory-pack";
 import LeaveTable from "./leave-table";
 import NotesScroll from "./notes-scroll";
@@ -48,7 +49,7 @@ export default function AtTablePlayer({
   const trigger = useRef(null);
   const closeButton = useRef(null);
   const contents = useRef(null);
-  const { activeId, activeUrl } = useTableMaps();
+  const { activeId, activeUrl, mapCovered } = useTableMaps();
   const member = members.find((one) => one.id === seat.characterId);
   const pane = PANES.find(({ value }) => value === drawer.pane) ?? PANES[0];
 
@@ -147,30 +148,32 @@ export default function AtTablePlayer({
             data-table-arrival-map
             className="relative grid min-h-0 min-w-0 flex-1 grid-cols-1 grid-rows-[minmax(0,1fr)_auto] justify-items-center gap-1 landscape:col-start-2 landscape:row-span-2"
           >
-            {activeUrl ? (
-              <TableMap
-                key={`${activeId ?? ""}:${activeUrl}`}
-                phone
-                url={activeUrl}
-                title={title}
-                campaignId={campaignId}
-                faces={faces}
-                seat={seat}
-                canSweep={false}
-                heightClass="max-h-[100cqh]"
-                className="max-w-full"
-              />
-            ) : (
-              <div className="col-start-1 row-start-1 grid min-h-0 w-full place-items-center p-1.5 [container-type:size]">
-                <div className="relative grid aspect-square w-[min(100cqw,100cqh)] place-items-center">
-                  <p className="p-4 text-center text-sm text-ink/65">
-                    No map for this campaign.
-                  </p>
-                  <DiceBoard phone />
+            <MapCover covered={mapCovered}>
+              {activeUrl ? (
+                <TableMap
+                  key={`${activeId ?? ""}:${activeUrl}`}
+                  phone
+                  url={activeUrl}
+                  title={title}
+                  campaignId={campaignId}
+                  faces={faces}
+                  seat={seat}
+                  canSweep={false}
+                  heightClass="max-h-[100cqh]"
+                  className="max-w-full"
+                />
+              ) : (
+                <div className="col-start-1 row-start-1 grid min-h-0 w-full place-items-center p-1.5 [container-type:size]">
+                  <div className="relative grid aspect-square w-[min(100cqw,100cqh)] place-items-center">
+                    <p className="p-4 text-center text-sm text-ink/65">
+                      No map for this campaign.
+                    </p>
+                    <DiceBoard phone />
+                  </div>
                 </div>
-              </div>
-            )}
-            <DiceCapsule workspace="map" />
+              )}
+              <DiceCapsule workspace="map" />
+            </MapCover>
           </section>
           <div
             data-table-arrival-content
@@ -207,11 +210,7 @@ export default function AtTablePlayer({
           <h2 className="font-display text-lg font-semibold text-gold">
             {pane.label}
           </h2>
-          <CloseButton
-            ref={closeButton}
-            label="Close panel"
-            onClick={close}
-          />
+          <CloseButton ref={closeButton} label="Close panel" onClick={close} />
         </header>
         <div
           ref={contents}

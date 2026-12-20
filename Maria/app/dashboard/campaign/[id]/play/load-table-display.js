@@ -76,6 +76,7 @@ export async function loadTableDisplay(
     slices: {
       activeMapId: want.maps && maps ? (active?.id ?? null) : undefined,
       maps: want.maps && maps ? (active ? [active] : []) : undefined,
+      mapHidden: want.maps ? campaign.table_map_hidden : undefined,
       worldUrl: want.maps && maps ? campaign.map_url : undefined,
       combat: want.combat
         ? {

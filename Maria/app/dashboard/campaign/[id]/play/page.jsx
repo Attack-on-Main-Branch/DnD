@@ -430,6 +430,7 @@ export default async function CampaignTablePage({ params, searchParams }) {
             campaignId={campaign.id}
             maps={loaded.maps}
             activeId={campaign.active_map_id}
+            mapHidden={campaign.table_map_hidden}
             /* What a table with nothing chosen is looking at. `campaign_table`
                resolves the same fallback on the server, so the first paint and
                every switch after it agree. */

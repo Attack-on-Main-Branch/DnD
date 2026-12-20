@@ -122,6 +122,19 @@ export async function setPlayerDicePaused(supabase, { id, paused }) {
     : { data: null, error: { reason: "not_found", detail: null } };
 }
 
+export async function setTableMapHidden(supabase, { id, hidden }) {
+  const { data, error } = await supabase.rpc("set_table_map_hidden", {
+    target_campaign: id,
+    hidden,
+  });
+
+  if (error) return failure(error);
+
+  return data
+    ? { data: true, error: null }
+    : { data: null, error: { reason: "not_found", detail: null } };
+}
+
 /**
  * The id comes from the caller, not the database, so the map can be uploaded to
  * its final path before the row exists. Insert-then-update would need an UPDATE

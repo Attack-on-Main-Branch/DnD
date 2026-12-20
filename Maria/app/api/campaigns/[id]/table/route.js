@@ -177,6 +177,7 @@ export async function GET(request, { params }) {
       /* The backstop behind the switcher's own broadcast: a chair that missed
        the message, or joined after it, asks the database instead. */
       maps: want.maps ? pictures : undefined,
+      mapHidden: want.maps ? table?.data?.table_map_hidden : undefined,
       activeMapId: slice(
         "getCampaignTable",
         table,

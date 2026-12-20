@@ -34,6 +34,7 @@ export default function TableDisplay({ campaignId, title, diceSkin, slices }) {
             campaignId={campaignId}
             maps={slices.maps ?? []}
             activeId={slices.activeMapId}
+            mapHidden={slices.mapHidden}
             worldUrl={slices.worldUrl}
           >
             <TableState seed={{ ...slices, members }}>

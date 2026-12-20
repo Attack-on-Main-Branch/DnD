@@ -114,6 +114,7 @@ export default function TableMap({
     holding,
     hold,
     fog,
+    mapCovered,
     brush,
     fogSize,
     paintFog,
@@ -147,6 +148,7 @@ export default function TableMap({
   const [shape, setShape] = useState(MAP_DRAWING_SHAPES[0]);
   const [angle, setAngle] = useState(DEFAULT_CONE_ANGLE);
   const canDraw = Boolean(
+    !mapCovered &&
     activeId &&
     !isScene &&
     (canSweep || (seat?.characterId && (phone || ownToken))),
@@ -981,7 +983,7 @@ export default function TableMap({
       <MapTokens
         campaignId={campaignId}
         canSweep={canSweep}
-        tokens={visibleTokens}
+        tokens={mapCovered ? [] : visibleTokens}
         scale={scale}
         layerStyle={layerStyle}
         /* Deaf while a brush is held, or the first piece the stroke crosses
@@ -1028,6 +1030,7 @@ export default function TableMap({
         subscribe={mask.subscribe}
         seeThrough={canSweep}
         enabled={fog.enabled}
+        immediate={mapCovered}
         coverOnLoad={display || Boolean(workspace)}
         frameRatio={fitted ? ratio : undefined}
         style={layerStyle}
@@ -1233,7 +1236,7 @@ export default function TableMap({
       {workspace?.dmTools &&
         canSweep &&
         createPortal(<MapTools />, workspace.dmTools)}
-      <TokenRoll tokens={visibleTokens} />
+      {!mapCovered && <TokenRoll tokens={visibleTokens} />}
     </>
   );
 }

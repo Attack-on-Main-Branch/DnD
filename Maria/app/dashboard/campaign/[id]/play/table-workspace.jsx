@@ -18,6 +18,7 @@ import CloseButton from "@/app/components/ui/close-button";
 import { playReveal } from "@/app/components/ui/reveal-animation";
 
 import { useInCombat } from "./table-state";
+import { useTableMaps } from "./table-maps";
 import TableTitle from "./table-title";
 import "./table-workspace.css";
 
@@ -55,6 +56,7 @@ export default function TableWorkspace({
   const [dmTools, setDmTools] = useState(null);
   const [rollTools, setRollTools] = useState(null);
   const inCombat = useInCombat();
+  const { mapCovered } = useTableMaps();
   const reduceMotion = useReducedMotion();
   const { id: selected, open, previous, direction, revision } = selection;
   const showing = Boolean(selected);
@@ -188,7 +190,7 @@ export default function TableWorkspace({
         <div className="workspace-board">
           <div data-table-arrival-map className="workspace-map">
             {children}
-            {mapRoll}
+            {!mapCovered && mapRoll}
           </div>
           <div
             ref={frame}

@@ -1,6 +1,12 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useRef } from "react";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useSyncExternalStore,
+} from "react";
 import { FOG_MASK_WIDTH } from "sina/rules/fog";
 import { paintFogStroke } from "@/lib/fog-paint";
 
@@ -19,11 +25,14 @@ import { paintFogStroke } from "@/lib/fog-paint";
  * stroke just painted. `crossOrigin` before `src` is the only order that counts.
  */
 
+const pending = () => false;
+
 export function useFogMask({ mapId, maskUrl, natural, own = null }) {
   const maskRef = useRef(null);
   const pixelsRef = useRef(null);
   const listeners = useRef(new Set());
   const loadedMap = useRef(null);
+  const applied = useRef(null);
 
   const announce = useCallback((options) => {
     for (const listener of listeners.current) {
@@ -87,15 +96,22 @@ export function useFogMask({ mapId, maskUrl, natural, own = null }) {
 
     const switched = loadedMap.current !== mapId;
     loadedMap.current = mapId;
-    if (switched || !maskUrl) {
+    function clear() {
       context.clearRect(0, 0, canvas.width, canvas.height);
       pixelsRef.current = context.createImageData(canvas.width, canvas.height);
-      announce({ immediate: switched, pixels: pixelsRef.current });
+    }
+
+    if (switched && maskUrl) {
+      clear();
+      announce({ immediate: true, pixels: pixelsRef.current });
     }
 
     /* The painter does not fetch back their own stroke: those pixels are
        already on this canvas, and the object is served with no cache. */
     if (!maskUrl || (!switched && own?.current === maskUrl)) {
+      if (!maskUrl) clear();
+      applied.current = { mapId, maskUrl };
+      announce({ immediate: switched, pixels: pixelsRef.current });
       return undefined;
     }
 
@@ -118,12 +134,17 @@ export function useFogMask({ mapId, maskUrl, natural, own = null }) {
         canvas.width,
         canvas.height,
       );
+      applied.current = { mapId, maskUrl };
       announce({ pixels: pixelsRef.current });
     };
 
-    /* A mask that will not load leaves the darkness that is already there — the
-       one thing it must never do is throw the board open. */
-    image.onerror = () => {};
+    image.onerror = () => {
+      if (!live || maskRef.current !== canvas) return;
+
+      clear();
+      applied.current = { mapId, maskUrl };
+      announce({ immediate: true, pixels: pixelsRef.current });
+    };
     image.src = maskUrl;
 
     return () => {
@@ -181,8 +202,14 @@ export function useFogMask({ mapId, maskUrl, natural, own = null }) {
     [],
   );
 
+  const ready = useSyncExternalStore(
+    subscribe,
+    () =>
+      applied.current?.mapId === mapId && applied.current?.maskUrl === maskUrl,
+    pending,
+  );
   return useMemo(
-    () => ({ maskRef, pixelsRef, subscribe, stroke, serialise }),
-    [serialise, stroke, subscribe],
+    () => ({ maskRef, pixelsRef, subscribe, stroke, serialise, ready }),
+    [ready, serialise, stroke, subscribe],
   );
 }

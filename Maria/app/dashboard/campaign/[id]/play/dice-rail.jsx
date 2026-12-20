@@ -6,11 +6,13 @@ import { DICE, MAX_DICE_COUNT, parseDiceCount } from "sina/rules/dice";
 
 import EyeIcon from "@/app/components/ui/eye-icon";
 import { controlClasses } from "@/app/components/ui/field-styles";
+import MapMark from "@/app/components/ui/map-mark";
 
 import DieGlyph from "./dice-glyphs";
 import { diceCast, diceName } from "./dice-presentation";
 import { RollAnnouncement, useDiceTable } from "./dice-table";
 import { RAIL_CLASSES, railEntrance } from "./entrance";
+import { useTableMaps } from "./table-maps";
 import { useTableWorkspace } from "./table-workspace";
 
 /**
@@ -136,6 +138,7 @@ export default function DiceRail({
               >
                 <DieGlyph die="d20" className="size-5" />
               </RollSwitch>
+              <MapVisibilitySwitch />
             </div>,
             tableWorkspace.rollTools,
           )}
@@ -235,11 +238,27 @@ export default function DiceRail({
           >
             <DieGlyph die="d20" className="size-5" />
           </RollSwitch>
+          <MapVisibilitySwitch />
         </>
       )}
 
       <RollAnnouncement />
     </div>
+  );
+}
+
+function MapVisibilitySwitch() {
+  const { mapHidden, mapVisibilityPending, setMapHidden } = useTableMaps();
+
+  return (
+    <RollSwitch
+      on={mapHidden}
+      onChange={setMapHidden}
+      disabled={mapVisibilityPending}
+      label="Hide map from players"
+    >
+      <MapMark className="size-4" />
+    </RollSwitch>
   );
 }
 

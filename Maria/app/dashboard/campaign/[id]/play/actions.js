@@ -8,6 +8,7 @@ import {
   updateCampaignNote,
   updateMapGridSettings,
   setPlayerDicePaused,
+  setTableMapHidden,
 } from "sina/data/campaigns";
 import {
   applyDamage,
@@ -470,6 +471,36 @@ export async function pausePlayerDice(campaignId, paused) {
     const copy = TABLE_COPY[error.reason];
     logUncovered("pausePlayerDice", error, copy);
     return rejected(copy ?? "Could not change the party's dice. Try again.");
+  }
+
+  return { kind: "success" };
+}
+
+export async function changeTableMapVisibility(campaignId, hidden) {
+  if (typeof hidden !== "boolean") {
+    return rejected("Choose whether to hide the map.");
+  }
+
+  const supabase = await createClient();
+  const { user, error: authError } = await getCurrentUser(supabase);
+
+  if (!user) {
+    return sessionRejection("changeTableMapVisibility", authError);
+  }
+
+  const { error } = await setTableMapHidden(supabase, {
+    id: campaignId,
+    hidden,
+  });
+
+  if (error) {
+    const copy = {
+      ...TABLE_COPY,
+      not_found: "Only the Dungeon Master can hide or reveal the map.",
+      bad_id: "That campaign is no longer there.",
+    }[error.reason];
+    logUncovered("changeTableMapVisibility", error, copy);
+    return rejected(copy ?? "Could not change map visibility. Try again.");
   }
 
   return { kind: "success" };

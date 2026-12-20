@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react";
 
 import { MAP_CLASSES, MAP_DELAY } from "./entrance";
+import { MapCover } from "./fog-overlay";
 import {
   MAP_HEIGHT_CLASS,
   MAP_MAX_HEIGHT_CLASS,
@@ -64,7 +65,7 @@ export default function MapStage({
   cast = null,
   children,
 }) {
-  const { activeUrl, isScene } = useTableMaps();
+  const { activeUrl, isScene, mapCovered } = useTableMaps();
   const workspace = useTableWorkspace();
   const ruled = useMapToolsShown(canRule);
 
@@ -95,11 +96,12 @@ export default function MapStage({
         className={`relative grid ${display || workspace ? "h-full" : MAP_HEIGHT_CLASS} w-full ${workspace ? "" : "max-w-xl"} place-items-center rounded-2xl border-2 border-dashed border-gold/20 px-6 text-center ${display ? MAP_CLASSES : ""}`}
         style={display ? MAP_DELAY : undefined}
       >
-        <p className="font-display text-base font-medium tracking-wide text-ink/60">
-          No map for this campaign.
-        </p>
-
-        {cast}
+        <MapCover covered={mapCovered}>
+          <p className="font-display text-base font-medium tracking-wide text-ink/60">
+            No map for this campaign.
+          </p>
+          {cast}
+        </MapCover>
       </div>
     );
   }
@@ -108,15 +110,17 @@ export default function MapStage({
     return (
       <div className="relative size-full p-2">
         <div className="relative size-full [container-type:size]">
-          <MapRim compact />
-          <TableMap
-            url={url}
-            title={title}
-            campaignId={campaignId}
-            faces={faces}
-            seat={seat}
-            canSweep={canSweep}
-          />
+          <MapCover covered={mapCovered}>
+            <MapRim compact />
+            <TableMap
+              url={url}
+              title={title}
+              campaignId={campaignId}
+              faces={faces}
+              seat={seat}
+              canSweep={canSweep}
+            />
+          </MapCover>
         </div>
       </div>
     );
@@ -135,39 +139,40 @@ export default function MapStage({
     <div
       ref={stageRef}
       data-table-arrival-map={!display ? true : undefined}
-      inert={display}
       className="relative w-fit min-w-0 max-sm:mb-[var(--map-controls-height,0px)]"
     >
-      {/* No `glow`: the rim would light under the pointer, which promises a
+      <MapCover covered={mapCovered} inert={display}>
+        {/* No `glow`: the rim would light under the pointer, which promises a
           control where there is only a picture.
 
           THE MAT IS WHAT SAYS THE PARTY IS FIGHTING. Utilities rather than a
           `.lit-*` class — these have to OUTRANK `.glass`'s own border and
           shadow, which is the way round `.lit-cast` in globals.css warns of. */}
-      <MapRim animate={display} />
+        <MapRim animate={display} />
 
-      {/* `relative` rather than a z-index: the frame is positioned and this is
+        {/* `relative` rather than a z-index: the frame is positioned and this is
           not, so without it the rim would paint over the map. */}
-      <TableMap
-        url={url}
-        title={title}
-        campaignId={campaignId}
-        faces={faces}
-        seat={seat}
-        canSweep={canSweep}
-        heightClass={
-          display
-            ? "max-h-[100cqh]"
-            : ruled || drawing
-              ? MAP_MAX_HEIGHT_TOOLS_CLASS
-              : MAP_MAX_HEIGHT_CLASS
-        }
-        className={display ? `relative ${MAP_CLASSES}` : "relative"}
-        style={display ? MAP_DELAY : undefined}
-      />
+        <TableMap
+          url={url}
+          title={title}
+          campaignId={campaignId}
+          faces={faces}
+          seat={seat}
+          canSweep={canSweep}
+          heightClass={
+            display
+              ? "max-h-[100cqh]"
+              : ruled || drawing
+                ? MAP_MAX_HEIGHT_TOOLS_CLASS
+                : MAP_MAX_HEIGHT_CLASS
+          }
+          className={display ? `relative ${MAP_CLASSES}` : "relative"}
+          style={display ? MAP_DELAY : undefined}
+        />
 
-      {children}
-      {cast}
+        {children}
+        {cast}
+      </MapCover>
     </div>
   );
 }

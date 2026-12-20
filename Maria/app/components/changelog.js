@@ -19,6 +19,9 @@ export const CHANGELOG = [
     version: "2.3.1",
     date: "2026-12-18",
     title: "Combat controls and character features",
+    changes: [
+      "Dungeon Masters can cover the map with fog for players and Cast to TV while editing fog or placing tokens.",
+    ],
     fixes: [
       "The Dungeon Master can move to the next or previous turn using full-width combat controls.",
       "Initiative skips dead characters and tokens in both directions.",
