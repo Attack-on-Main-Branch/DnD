@@ -16,6 +16,17 @@
  */
 export const CHANGELOG = [
   {
+    version: "2.3.1",
+    date: "2026-12-18",
+    title: "Combat controls and character features",
+    fixes: [
+      "The Dungeon Master can move to the next or previous turn using full-width combat controls.",
+      "Initiative skips dead characters and tokens in both directions.",
+      "Character feature descriptions stay visible over the table panel.",
+      "Token, initiative, and Dungeon Master dice switch tooltips match the rest controls.",
+    ],
+  },
+  {
     version: "2.3.0",
     date: "2026-11-25",
     title: "Trade skins with your party",

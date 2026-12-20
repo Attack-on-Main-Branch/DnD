@@ -2,12 +2,12 @@
 
 import { listCampaignActivity } from "sina/data/activity";
 import {
-  advanceCombatTurn,
   endCombat,
   finishCharacterTurn,
   getCampaignCombat,
   setTokenInitiative,
   startCombat,
+  stepCombatTurn,
 } from "sina/data/combat";
 import { MAX_ACTIVITY_ENTRIES, readActivityLog } from "sina/rules/activity";
 import { parseInitiative, readTurnId } from "sina/rules/combat";
@@ -139,19 +139,22 @@ export async function writeInitiative(tokenId, initiative, campaignId) {
   return { kind: "success", combat: await freshCombat(supabase, campaignId) };
 }
 
-/** Off the bottom is the top again, a round later. */
-export async function nextCombatTurn(campaignId) {
+export async function moveCombatTurn(campaignId, backwards) {
   const supabase = await createClient();
   const { user, error: authError } = await getCurrentUser(supabase);
 
   if (!user) {
-    return sessionRejection("nextCombatTurn", authError);
+    return sessionRejection("moveCombatTurn", authError);
   }
 
-  const { error } = await advanceCombatTurn(supabase, campaignId);
+  const { error } = await stepCombatTurn(
+    supabase,
+    campaignId,
+    backwards === true,
+  );
 
   if (error) {
-    return refusedCombat("nextCombatTurn", error, "Could not pass the turn.");
+    return refusedCombat("moveCombatTurn", error, "Could not change the turn.");
   }
 
   return { kind: "success", combat: await freshCombat(supabase, campaignId) };

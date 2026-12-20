@@ -212,6 +212,7 @@ function Piece({ held, onHold, label, children }) {
       }}
       aria-pressed={held}
       data-tooltip={label}
+      data-tooltip-variant="note"
       aria-label={
         held
           ? `Holding ${label}. Click the map to place, or press again to put down.`

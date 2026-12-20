@@ -1,6 +1,6 @@
 "use client";
 
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, useTransition } from "react";
 import {
   compareTokenPlacement,
   initiativeOrder,
@@ -13,7 +13,7 @@ import { useLiveRefresh } from "@/app/components/notifications/use-live-refresh"
 import {
   beginCombat,
   concludeCombat,
-  nextCombatTurn,
+  moveCombatTurn,
   writeInitiative,
 } from "./combat-actions";
 import { useTableMaps } from "./table-maps";
@@ -62,9 +62,6 @@ export function useCombatSync(campaignId) {
  * `combat_turn_order` is the same sort in SQL; the two must agree tie for tie,
  * or the glow walks a different ladder than the database is stepping down.
  *
- * Which is why the cursor is PREDICTED rather than awaited: each deed paints the
- * answer it knows is coming, and the `campaigns` doorbell is the honest half.
- *
  * The pieces come from `piecesOnMap`, the same derivation the board draws from —
  * a second one would be a second answer about who is dead.
  */
@@ -78,6 +75,7 @@ export function useCombat(campaignId, faces = [], display = false) {
   const { activeId, isWorldMap, fog, mask } = useTableMaps();
   const store = useTableStore();
   const { run, resync, send } = useTableDeed(campaignId);
+  const [movingTurn, startMovingTurn] = useTransition();
 
   /**
    * Every piece that could take a turn, in the order the ladder draws them: the
@@ -234,31 +232,23 @@ export function useCombat(campaignId, faces = [], display = false) {
     [campaignId, combat, order, placed, resync, run, send, store],
   );
 
-  /** One step down the ladder; off the bottom is the top again, a round later. */
-  const nextTurn = useCallback(() => {
-    if (!combat.inCombat) {
-      return;
-    }
+  function moveTurn(backwards) {
+    if (!combat.inCombat || movingTurn) return;
 
-    const next = {
-      ...combat,
-      ...steppedTurn(combat, order),
-      turnId: null,
-      nextCharacterId: null,
-    };
-
-    run({
-      paint: () => store.setCombat(next),
-      work: () => nextCombatTurn(campaignId),
-      tell: (result) => {
-        const settled = readCombat(result.combat ?? next);
-        store.setCombat(settled);
-        send({ kind: "combat", combat: settled });
-        if (!result.combat) resync({ combat: true });
-      },
-      want: { combat: true },
+    startMovingTurn(async () => {
+      await run({
+        work: () => moveCombatTurn(campaignId, backwards),
+        tell: (result) => {
+          if (result.combat) {
+            const settled = readCombat(result.combat);
+            store.setCombat(settled);
+            send({ kind: "combat", combat: settled });
+          } else resync({ combat: true });
+        },
+        want: { combat: true, tokens: true },
+      });
     });
-  }, [campaignId, combat, order, resync, run, send, store]);
+  }
 
   return {
     ...combat,
@@ -267,28 +257,7 @@ export function useCombat(campaignId, faces = [], display = false) {
     begin,
     conclude,
     setInitiative,
-    nextTurn,
-  };
-}
-
-/** `advance_combat_turn`'s arithmetic, in the browser's terms — including the
-    case that is not a lap: a cursor on a piece the order no longer contains has
-    lost its place, so it goes to the top and the round stands. */
-function steppedTurn(combat, order) {
-  if (order.length === 0) {
-    return { activeTokenId: null, round: combat.round };
-  }
-
-  const at = order.findIndex((token) => token.id === combat.activeTokenId);
-
-  if (at < 0) {
-    return { activeTokenId: order[0].id, round: combat.round };
-  }
-
-  const wraps = at >= order.length - 1;
-
-  return {
-    activeTokenId: order[wraps ? 0 : at + 1].id,
-    round: wraps ? combat.round + 1 : combat.round,
+    moveTurn,
+    movingTurn,
   };
 }

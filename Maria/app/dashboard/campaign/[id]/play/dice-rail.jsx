@@ -313,7 +313,8 @@ function RollSwitch({ on, onChange, disabled, label, children }) {
         disabled={disabled}
         onClick={() => onChange(!on)}
         aria-label={label}
-        title={label}
+        data-tooltip={label}
+        data-tooltip-variant="note"
         className={`relative h-8 w-15 cursor-pointer rounded-full border transition-colors duration-300 disabled:cursor-not-allowed disabled:opacity-40 max-sm:h-11 max-sm:touch-manipulation ${
           on
             ? "border-(--cast-rim) bg-(--cast-line) shadow-[0_0_16px_-4px_var(--cast-bloom)]"
